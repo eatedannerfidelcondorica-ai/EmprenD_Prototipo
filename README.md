@@ -3,6 +3,8 @@
 Sistema web de monitoreo y control de microemprendimientos locales con predicción de demanda.
 Proyecto Integrador II — UNIFRANZ. Autor: Danner Fidel Condori Candia.
 
+Informe completo (APA 7): [docs/H4_T2_Condori_Danner.pdf](docs/H4_T2_Condori_Danner.pdf)
+
 ## Estructura
 
 ```
