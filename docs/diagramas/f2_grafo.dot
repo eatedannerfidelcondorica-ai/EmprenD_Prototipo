@@ -1,0 +1,4 @@
+digraph G2 { graph[fontname="Times New Roman",nodesep=0.45,ranksep=0.32,dpi=200]; node[shape=circle,fontname="Times New Roman",fontsize=13,width=0.42,fixedsize=true]; edge[arrowsize=0.6,fontname="Times New Roman",fontsize=10];
+1->2; 2->3[label="V"]; 2->4[label="F"]; 4->5; 5->6[label="V"]; 5->14[label="F"]; 6->7; 7->8[label="V"]; 7->9[label="F"]; 9->10[label="V"]; 9->11[label="F"]; 11->12; 12->13[label="V"]; 12->5[label="F"]; 13->5; 14->15; 3->15; 8->15; 10->15;
+{rank=same;2;3} {rank=same;7;8} {rank=same;9;10}
+}
