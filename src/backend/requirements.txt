@@ -1,0 +1,20 @@
+# EmprenD · dependencias del servidor (Python 3.11, 3.12 o 3.13)
+Django>=5.2,<5.3
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3
+django-cors-headers>=4.4
+argon2-cffi>=23.1
+whitenoise>=6.7
+python-dotenv>=1.0
+tzdata>=2024.1
+psycopg[binary]>=3.2
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+xgboost>=2.1
+joblib>=1.4
+openpyxl>=3.1
+pillow>=10.4
+celery>=5.4
+redis>=5.0
+gunicorn>=22.0; sys_platform != "win32"

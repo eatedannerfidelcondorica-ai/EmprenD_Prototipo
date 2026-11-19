@@ -1,0 +1,9 @@
+# Herramientas de prueba (además de src/backend/requirements.txt)
+pytest>=8.3
+pytest-django>=4.9
+pytest-cov>=5.0
+coverage>=7.6
+pytest-html>=4.1
+selenium>=4.25
+# Driver de Chrome empaquetado (opcional: si no está, Selenium Manager descarga el driver)
+chromedriver-py>=130
