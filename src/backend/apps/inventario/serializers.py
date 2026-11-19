@@ -44,6 +44,9 @@ class ProductoSerializer(FotoMixin, serializers.ModelSerializer):
     def validate_precio_venta(self, v):
         if v < 0:
             raise serializers.ValidationError("El precio no puede ser negativo.")
+        if v == 0:
+            # Corrección del defecto hallado en CP09: un producto no puede venderse a Bs 0.
+            raise serializers.ValidationError("El precio debe ser mayor a cero.")
         return v
 
     def validate_stock_minimo(self, v):

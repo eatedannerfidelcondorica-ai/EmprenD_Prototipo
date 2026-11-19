@@ -129,3 +129,18 @@ class TestRegistrarVenta:
         assert Alerta.objects.filter(producto=p2).exists()
         assert not Alerta.objects.filter(producto=p1).exists()
 
+
+# ================================================================== regresión del defecto CP09
+@pytest.mark.django_db
+class TestRegresionPrecio:
+    """El defecto hallado con Selenium (CP09) se fija también con una prueba unitaria del serializador."""
+
+    def contexto(self, emprendedor):
+        from types import SimpleNamespace
+        return {"request": SimpleNamespace(user=emprendedor[0])}
+
+    @pytest.mark.parametrize("precio,valido", [("-0.10", False), ("0", False), ("0.10", True), ("15.50", True)])
+    def test_RG01_valores_limite_del_precio(self, emprendedor, precio, valido):
+        from apps.inventario.serializers import ProductoCrearSerializer
+        s = ProductoCrearSerializer(data={"nombre": "Prueba", "precio_venta": precio}, context=self.contexto(emprendedor))
+        assert s.is_valid() is valido, s.errors
