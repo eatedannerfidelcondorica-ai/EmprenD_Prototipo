@@ -7,3 +7,4 @@ src/frontend/dist/
 .coverage
 tests/selenium/datos/emprend_selenium.sqlite3
 .env
+.pytest_cache/
