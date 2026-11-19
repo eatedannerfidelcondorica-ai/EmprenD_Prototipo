@@ -1,0 +1,16 @@
+[run]
+branch = True
+source = src/backend/apps
+omit =
+    */migrations/*
+    */tests.py
+    */admin.py
+    */apps.py
+
+[report]
+show_missing = True
+skip_empty = True
+
+[html]
+directory = docs/cobertura_html
+title = EmprenD - Cobertura de pruebas
