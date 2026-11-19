@@ -6,5 +6,4 @@ node_modules/
 src/frontend/dist/
 .coverage
 tests/selenium/datos/emprend_selenium.sqlite3
-src/backend/media/modelos/
 .env
