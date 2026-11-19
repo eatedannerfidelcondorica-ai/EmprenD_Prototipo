@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+django: version: 5.2.19, settings: config.settings (from ini)
+metadata: {'Python': '3.13.18', 'Platform': 'Linux-6.18.44-fc-v653-x86_64-with-glibc2.39', 'Packages': {'pytest': '9.1.1', 'pluggy': '1.6.0'}, 'Plugins': {'platformdirs': '4.13.5', 'anyio': '4.15.1', 'locust': '2.47.0', 'django': '4.14.0', 'cov': '7.1.0', 'metadata': '3.1.1', 'html': '4.2.0'}, 'JAVA_HOME': '/usr/lib/jvm/java-21-openjdk-amd64'}
+rootdir: /home/claude/h4t3/EmprenD_Prototipo
+configfile: pytest.ini
+plugins: platformdirs-4.13.5, anyio-4.15.1, locust-2.47.0, django-4.14.0, cov-7.1.0, metadata-3.1.1, html-4.2.0
+collecting ... collected 13 items
+
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP01_login_credenciales_validas PASSED [  7%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP02_login_contrasena_incorrecta PASSED [ 15%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP03_login_campos_vacios PASSED [ 23%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP04_login_correo_formato_invalido PASSED [ 30%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP05_bloqueo_al_quinto_intento PASSED [ 38%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP06_ruta_protegida_sin_sesion PASSED [ 46%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP07_crear_producto_valido PASSED [ 53%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP08_precio_negativo PASSED [ 61%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP09_precio_cero_valor_limite PASSED [ 69%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP10_nombre_vacio PASSED [ 76%]
+tests/selenium/test_caja_negra.py::TestVentas::test_CP11_registrar_venta_valida PASSED [ 84%]
+tests/selenium/test_caja_negra.py::TestVentas::test_CP12_cantidad_igual_al_stock PASSED [ 92%]
+tests/selenium/test_caja_negra.py::TestVentas::test_CP13_cantidad_mayor_al_stock PASSED [100%]
+
+- Generated html report: file:///home/claude/h4t3/EmprenD_Prototipo/docs/reporte_selenium.html -
+============================= 13 passed in 33.76s ==============================

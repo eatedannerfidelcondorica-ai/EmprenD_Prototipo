@@ -1,0 +1,92 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+django: version: 5.2.19, settings: config.settings (from ini)
+metadata: {'Python': '3.13.18', 'Platform': 'Linux-6.18.44-fc-v653-x86_64-with-glibc2.39', 'Packages': {'pytest': '9.1.1', 'pluggy': '1.6.0'}, 'Plugins': {'platformdirs': '4.13.5', 'anyio': '4.15.1', 'locust': '2.47.0', 'django': '4.14.0', 'cov': '7.1.0', 'metadata': '3.1.1', 'html': '4.2.0'}, 'JAVA_HOME': '/usr/lib/jvm/java-21-openjdk-amd64'}
+rootdir: /home/claude/h4t3/EmprenD_Prototipo
+configfile: pytest.ini
+plugins: platformdirs-4.13.5, anyio-4.15.1, locust-2.47.0, django-4.14.0, cov-7.1.0, metadata-3.1.1, html-4.2.0
+collecting ... collected 48 items
+
+tests/unitarias/test_caja_blanca.py::TestRegistrarVenta::test_CB05_venta_sin_productos PASSED [  2%]
+tests/unitarias/test_caja_blanca.py::TestRegistrarVenta::test_CB06_cantidad_cero_es_rechazada PASSED [  4%]
+tests/unitarias/test_caja_blanca.py::TestRegistrarVenta::test_CB07_cantidad_mayor_al_stock PASSED [  6%]
+tests/unitarias/test_caja_blanca.py::TestRegistrarVenta::test_CB08_venta_valida_sin_alerta PASSED [  8%]
+tests/unitarias/test_caja_blanca.py::TestRegistrarVenta::test_CB09_venta_que_deja_stock_en_minimo_genera_alerta PASSED [ 10%]
+tests/unitarias/test_caja_blanca.py::TestRegistrarVenta::test_CB10_venta_con_varios_productos PASSED [ 12%]
+tests/unitarias/test_caja_blanca.py::TestRegresionPrecio::test_RG01_valores_limite_del_precio[-0.10-False] PASSED [ 14%]
+tests/unitarias/test_caja_blanca.py::TestRegresionPrecio::test_RG01_valores_limite_del_precio[0-False] PASSED [ 16%]
+tests/unitarias/test_caja_blanca.py::TestRegresionPrecio::test_RG01_valores_limite_del_precio[0.10-True] PASSED [ 18%]
+tests/unitarias/test_caja_blanca.py::TestRegresionPrecio::test_RG01_valores_limite_del_precio[15.50-True] PASSED [ 20%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU01_actualizar_stock_descuenta PASSED [ 22%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU02_actualizar_stock_insuficiente PASSED [ 25%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU03_necesita_reposicion_en_el_minimo PASSED [ 27%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU04_venta_atomica_si_falla_un_producto PASSED [ 29%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU05_anular_venta_restituye_stock PASSED [ 31%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU06_variables_solo_usan_semanas_anteriores PASSED [ 33%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU07_metricas_wape PASSED [ 35%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU08_cantidad_sugerida_caminos_basicos PASSED [ 37%]
+src/backend/apps/ventas/tests.py::PruebasUnitarias::test_PU09_alerta_por_stock_minimo PASSED [ 39%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP001_login_correcto PASSED [ 41%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP002_login_incorrecto PASSED [ 43%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP003_producto_precio_negativo PASSED [ 45%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP004_venta_de_dos_productos PASSED [ 47%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP005_venta_excede_stock PASSED [ 50%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP006_anular_venta PASSED [ 52%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP007_ingreso_de_mercaderia PASSED [ 54%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP008_cantidad_cero_rechazada PASSED [ 56%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP009_alerta_visible_en_api PASSED [ 58%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP010_listar_solo_productos_propios PASSED [ 60%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP011_panel_del_negocio PASSED [ 62%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP012_venta_sin_productos PASSED [ 64%]
+src/backend/apps/ventas/tests.py::PruebasFuncionales::test_CP013_reporte_excel PASSED [ 66%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS01_no_ver_venta_de_otro_negocio PASSED [ 68%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS01b_no_vender_producto_ajeno PASSED [ 70%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS02_bloqueo_tras_cinco_intentos PASSED [ 72%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS03_sin_token_no_hay_datos PASSED [ 75%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS04_token_alterado PASSED [ 77%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS05_emprendedor_no_entrena_modelos PASSED [ 79%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS08_contrasena_con_argon2 PASSED [ 81%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS09_api_no_expone_contrasenas PASSED [ 83%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS13_inyeccion_sql_en_busqueda PASSED [ 85%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS15_xss_se_guarda_como_texto PASSED [ 87%]
+src/backend/apps/ventas/tests.py::PruebasSeguridad::test_PS_cabeceras_de_seguridad PASSED [ 89%]
+tests/unitarias/test_caja_blanca.py::TestCantidadSugerida::test_CB01_sin_prediccion_devuelve_cero PASSED [ 91%]
+tests/unitarias/test_caja_blanca.py::TestCantidadSugerida::test_CB02_stock_cubre_la_demanda PASSED [ 93%]
+tests/unitarias/test_caja_blanca.py::TestCantidadSugerida::test_CB02b_valor_limite_sugerida_igual_a_cero PASSED [ 95%]
+tests/unitarias/test_caja_blanca.py::TestCantidadSugerida::test_CB03_redondea_al_paquete_del_proveedor PASSED [ 97%]
+tests/unitarias/test_caja_blanca.py::TestCantidadSugerida::test_CB04_compra_por_unidad_redondea_hacia_arriba PASSED [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                                                            Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------------------------------------
+src/backend/apps/analitica/management/commands/cargar_demo.py     208    208     84      0     0%   11-405
+src/backend/apps/analitica/models.py                               15      1      0      0    93%   22
+src/backend/apps/analitica/views.py                               148     25     20      2    82%   38, 74-75, 117-127, 162-163, 212-213, 232-245
+src/backend/apps/cuentas/excepciones.py                            23      3     12      2    80%   13, 26-27
+src/backend/apps/cuentas/models.py                                114      4      2      1    96%   11, 53, 57, 100
+src/backend/apps/cuentas/paginacion.py                              5      0      0      0   100%
+src/backend/apps/cuentas/permissions.py                            28      5      8      3    78%   17, 30, 32-33, 39
+src/backend/apps/cuentas/serializers.py                           101     16      8      0    78%   50-53, 56-59, 63-69, 77-80
+src/backend/apps/cuentas/utils.py                                  11      1      4      1    87%   6
+src/backend/apps/cuentas/views.py                                 150     46     12      2    69%   61-66, 72-76, 83, 88-93, 101, 104-105, 109, 121-123, 127, 135-140, 147-150, 163, 165, 169-173, 182, 189-190, 194-195
+src/backend/apps/inventario/models.py                              84      4      8      2    93%   26, 61, 74, 85
+src/backend/apps/inventario/serializers.py                         75     12     20      7    78%   20, 41, 54, 58-61, 84, 99, 101, 103, 105
+src/backend/apps/inventario/views.py                              102     29     28      9    65%   24, 28, 35, 50->52, 53, 55, 63, 65, 75, 78-79, 84-85, 89-92, 100-103, 110->115, 124-133
+src/backend/apps/prediccion/asistente.py                           48     43     20      0     7%   13-46, 50-65
+src/backend/apps/prediccion/ml.py                                 250    177     62      0    27%   42, 46-47, 53-91, 138-151, 155-156, 160, 165-178, 182-183, 188-257, 274-282, 287-291, 305-357, 362-366
+src/backend/apps/prediccion/models.py                              69      2      2      1    96%   30, 81
+src/backend/apps/prediccion/tasks.py                               10     10      0      0     0%   1-15
+src/backend/apps/prediccion/views.py                              111     47     10      2    55%   49, 51->53, 59-62, 66-67, 73, 77-98, 104-109, 125-130, 136-153, 164-170
+src/backend/apps/ventas/models.py                                  87      0      0      0   100%
+src/backend/apps/ventas/serializers.py                             72      9     12      1    81%   41, 83-87, 96-98
+src/backend/apps/ventas/services.py                                82     33     28      1    56%   45, 68-94, 99-108
+src/backend/apps/ventas/views.py                                  116     48     20      5    54%   37-38, 40, 42, 44, 46, 56, 66, 69-70, 80-83, 87-96, 105, 108-121, 125-129, 137-140, 143
+-----------------------------------------------------------------------------------------------------------
+TOTAL                                                            1909    723    360     39    57%
+
+8 empty files skipped.
+Coverage HTML written to dir docs/cobertura_html
+Coverage JSON written to file docs/cobertura.json
+============================= 48 passed in 15.76s ==============================

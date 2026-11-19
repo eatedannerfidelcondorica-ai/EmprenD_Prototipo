@@ -1,0 +1,122 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+django: version: 5.2.19, settings: config.settings (from ini)
+metadata: {'Python': '3.13.18', 'Platform': 'Linux-6.18.44-fc-v653-x86_64-with-glibc2.39', 'Packages': {'pytest': '9.1.1', 'pluggy': '1.6.0'}, 'Plugins': {'platformdirs': '4.13.5', 'anyio': '4.15.1', 'locust': '2.47.0', 'django': '4.14.0', 'cov': '7.1.0', 'metadata': '3.1.1', 'html': '4.2.0'}, 'JAVA_HOME': '/usr/lib/jvm/java-21-openjdk-amd64'}
+rootdir: /home/claude/h4t3/EmprenD_Prototipo
+configfile: pytest.ini
+plugins: platformdirs-4.13.5, anyio-4.15.1, locust-2.47.0, django-4.14.0, cov-7.1.0, metadata-3.1.1, html-4.2.0
+collecting ... collected 13 items
+
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP01_login_credenciales_validas PASSED [  7%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP02_login_contrasena_incorrecta PASSED [ 15%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP03_login_campos_vacios PASSED [ 23%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP04_login_correo_formato_invalido PASSED [ 30%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP05_bloqueo_al_quinto_intento PASSED [ 38%]
+tests/selenium/test_caja_negra.py::TestInicioSesion::test_CP06_ruta_protegida_sin_sesion PASSED [ 46%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP07_crear_producto_valido PASSED [ 53%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP08_precio_negativo PASSED [ 61%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP09_precio_cero_valor_limite FAILED [ 69%]
+tests/selenium/test_caja_negra.py::TestProductos::test_CP10_nombre_vacio PASSED [ 76%]
+tests/selenium/test_caja_negra.py::TestVentas::test_CP11_registrar_venta_valida PASSED [ 84%]
+tests/selenium/test_caja_negra.py::TestVentas::test_CP12_cantidad_igual_al_stock PASSED [ 92%]
+tests/selenium/test_caja_negra.py::TestVentas::test_CP13_cantidad_mayor_al_stock PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________ TestProductos.test_CP09_precio_cero_valor_limite _______________
+
+self = <test_caja_negra.TestProductos object at 0x7f1d1394d810>
+sesion = <selenium.webdriver.chrome.webdriver.WebDriver (session="37f308f8c3fac4ad51a9043ca2263044")>
+espera = <selenium.webdriver.support.wait.WebDriverWait (session="37f308f8c3fac4ad51a9043ca2263044")>
+evidencia = <function evidencia.<locals>.guardar at 0x7f1d139d6b60>
+
+    def test_CP09_precio_cero_valor_limite(self, sesion, espera, evidencia):
+        """Valor límite: precio 0 Bs no es un precio de venta válido -> debe rechazarse."""
+        driver = sesion
+        self.abrir_formulario(driver, espera).send_keys("Producto precio cero")
+        escribir(driver.find_element(By.ID, "prod-precio"), "0")
+        driver.find_element(By.ID, "btn-guardar-producto").click()
+        try:
+>           assert aviso(espera, "El precio debe ser mayor a cero")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/selenium/test_caja_negra.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/selenium/test_caja_negra.py:27: in aviso
+    return espera.until(EC.visibility_of_element_located((By.XPATH, xpath)))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <selenium.webdriver.support.wait.WebDriverWait (session="37f308f8c3fac4ad51a9043ca2263044")>
+method = <function visibility_of_element_located.<locals>._predicate at 0x7f1d139d6fc0>
+message = ''
+
+    def until(self, method: Callable[[D], Literal[False] | T], message: str = "") -> T:
+        """Wait until the method returns a value that is not False.
+    
+        Calls the method provided with the driver as an argument until the
+        return value does not evaluate to ``False``.
+    
+        Args:
+            method: A callable object that takes a WebDriver instance as an
+                argument.
+            message: Optional message for TimeoutException.
+    
+        Returns:
+            The result of the last call to `method`.
+    
+        Raises:
+            TimeoutException: If 'method' does not return a truthy value within
+                the WebDriverWait object's timeout.
+    
+        Example:
+            >>> from selenium.webdriver.common.by import By
+            >>> from selenium.webdriver.support.wait import WebDriverWait
+            >>> from selenium.webdriver.support import expected_conditions as EC
+            >>>
+            >>> # Wait until an element is visible on the page
+            >>> wait = WebDriverWait(driver, 10)
+            >>> element = wait.until(EC.visibility_of_element_located((By.ID, "exampleId")))
+            >>> print(element.text)
+        """
+        screen = None
+        stacktrace = None
+    
+        end_time = time.monotonic() + self._timeout
+        while True:
+            try:
+                value = method(self._driver)
+                if value:
+                    return value
+            except self._ignored_exceptions as exc:
+                screen = getattr(exc, "screen", None)
+                stacktrace = getattr(exc, "stacktrace", None)
+            if time.monotonic() > end_time:
+                break
+            time.sleep(self._poll)
+>       raise TimeoutException(message, screen, stacktrace)
+E       selenium.common.exceptions.TimeoutException: Message: 
+E       Stacktrace:
+E       #0 0x55b877b879fa <unknown>
+E       #1 0x55b8774bd5b9 <unknown>
+E       #2 0x55b877513dfc <unknown>
+E       #3 0x55b877514071 <unknown>
+E       #4 0x55b877560664 <unknown>
+E       #5 0x55b87755d8de <unknown>
+E       #6 0x55b877506b8b <unknown>
+E       #7 0x55b877507971 <unknown>
+E       #8 0x55b877b4a667 <unknown>
+E       #9 0x55b877b48e95 <unknown>
+E       #10 0x55b877b33f55 <unknown>
+E       #11 0x55b877b49aea <unknown>
+E       #12 0x55b877b1c6c9 <unknown>
+E       #13 0x55b877b719a8 <unknown>
+E       #14 0x55b877b71b45 <unknown>
+E       #15 0x55b877b86353 <unknown>
+E       #16 0x7fc31349cb84 <unknown>
+E       #17 0x7fc313529ecc <unknown>
+
+/usr/local/lib/python3.13/site-packages/selenium/webdriver/support/wait.py:121: TimeoutException
+- Generated html report: file:///home/claude/h4t3/EmprenD_Prototipo/docs/reporte_selenium_antes.html -
+=========================== short test summary info ============================
+FAILED tests/selenium/test_caja_negra.py::TestProductos::test_CP09_precio_cero_valor_limite
+======================== 1 failed, 12 passed in 44.44s =========================
