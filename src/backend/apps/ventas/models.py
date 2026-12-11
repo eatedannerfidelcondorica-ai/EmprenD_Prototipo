@@ -26,6 +26,9 @@ class Venta(models.Model):
     canal = models.CharField(max_length=10, choices=Canal.choices, default=Canal.TIENDA)
     anulada = models.BooleanField(default=False)
     motivo_anulacion = models.CharField(max_length=200, blank=True)
+    # identificador generado en el celular: evita duplicar ventas registradas sin conexión
+    id_cliente = models.UUIDField(null=True, blank=True, unique=True)
+    registrada_sin_conexion = models.BooleanField(default=False)
 
     class Meta:
         db_table = "venta"

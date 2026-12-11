@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brain, Edit3, ImagePlus, PackagePlus, Plus, Search, Tags, Trash2 } from 'lucide-react'
+import { Brain, Edit3, ImagePlus, PackagePlus, Plus, ScanBarcode, Search, Tags, Trash2 } from 'lucide-react'
+import { Escaner } from '@/components/Escaner'
+import { useAuth } from '@/lib/auth'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Cargando, Encabezado, ImagenProducto, Modal, Spinner, Vacio } from '@/components/ui'
@@ -12,6 +14,9 @@ const EMOJIS = ['📦', '🧸', '🎁', '🌹', '👕', '👖', '🧥', '👟', 
 const VACIO = { nombre: '', codigo: '', descripcion: '', categoria: '', unidad: 'unidad', precio_venta: '', costo: '', stock_minimo: '5', unidad_compra: '1', emoji: '📦', foto_url: '', publicado: true, stock_inicial: '0' }
 
 export default function Productos() {
+  const { usuario } = useAuth()
+  const esEmpleado = usuario?.rol === 'EMPLEADO'
+  const [escaneando, setEscaneando] = useState(false)
   const qc = useQueryClient()
   const [q, setQ] = useState('')
   const [estado, setEstado] = useState('')
@@ -32,7 +37,7 @@ export default function Productos() {
     if (p) {
       setEditando(p)
       setF({ nombre: p.nombre, codigo: p.codigo, descripcion: p.descripcion, categoria: p.categoria ? String(p.categoria) : '', unidad: p.unidad, precio_venta: p.precio_venta,
-        costo: p.costo, stock_minimo: String(p.stock_minimo), unidad_compra: String(p.unidad_compra), emoji: p.emoji || '📦', foto_url: p.foto_url || '', publicado: p.publicado, stock_inicial: '0' })
+        costo: p.costo ?? '', stock_minimo: String(p.stock_minimo), unidad_compra: String(p.unidad_compra), emoji: p.emoji || '📦', foto_url: p.foto_url || '', publicado: p.publicado, stock_inicial: '0' })
     } else { setEditando(null); setF(VACIO) }
     setNuevo(true)
   }
@@ -64,7 +69,7 @@ export default function Productos() {
   return (
     <>
       <Encabezado titulo="Productos" subtitulo={`${data?.length ?? 0} productos activos`}
-        acciones={<><button className="btn-ghost" onClick={() => setCats(true)}><Tags className="h-4 w-4" /> Categorías</button><button id="btn-nuevo-producto" className="btn-primary" onClick={() => abrir()}><Plus className="h-4 w-4" /> Nuevo producto</button></>} />
+        acciones={esEmpleado ? undefined : <><button className="btn-ghost" onClick={() => setCats(true)}><Tags className="h-4 w-4" /> Categorías</button><button id="btn-nuevo-producto" className="btn-primary" onClick={() => abrir()}><Plus className="h-4 w-4" /> Nuevo producto</button></>} />
       <div className="card mb-4 flex flex-wrap gap-3 p-4">
         <div className="relative min-w-[240px] flex-1"><Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input id="buscar-producto" name="buscar" className="input pl-10" placeholder="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <select className="input w-auto" value={estado} onChange={(e) => setEstado(e.target.value)}>
@@ -82,15 +87,15 @@ export default function Productos() {
                     <td><div className="flex items-center gap-3"><ImagenProducto foto={p.foto} emoji={p.emoji} id={p.id} className="h-10 w-10 text-xl" /><div><p className="font-semibold text-ink-900">{p.nombre}</p><p className="text-xs text-slate-400">{p.codigo}{!p.publicado && ' · oculto en tienda'}</p></div></div></td>
                     <td className="text-slate-600">{p.categoria_nombre || '—'}</td>
                     <td className="text-right font-semibold">{Bs(p.precio_venta)}</td>
-                    <td className="text-right text-slate-500">{Bs(p.costo)}</td>
+                    <td className="text-right text-slate-500">{esEmpleado ? '—' : Bs(p.costo)}</td>
                     <td className="text-center font-bold">{p.stock_actual}</td>
                     <td className="text-center text-slate-500">{p.stock_minimo}</td>
                     <td><span className={`badge ${ESTADO_STOCK[p.estado_stock].cls}`}>{ESTADO_STOCK[p.estado_stock].txt}</span></td>
                     <td className="text-center">{p.prediccion ? <span className="inline-flex items-center gap-1 font-semibold text-violet-700"><Brain className="h-3.5 w-3.5" /> {Math.round(p.prediccion.cantidad)} {plural(p.prediccion.cantidad, p.unidad)}</span> : <span className="text-xs text-slate-400">sin historial</span>}</td>
-                    <td className="whitespace-nowrap text-right">
+                    <td className="whitespace-nowrap text-right">{!esEmpleado && <>
                       <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => abrir(p)} title="Editar"><Edit3 className="h-4 w-4" /></button>
                       <button className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" onClick={() => setBorrar(p)} title="Dar de baja"><Trash2 className="h-4 w-4" /></button>
-                    </td>
+                    </>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -111,7 +116,9 @@ export default function Productos() {
           <div><label className="label">Stock mínimo</label><input type="number" min={0} className="input" value={f.stock_minimo} onChange={(e) => setF({ ...f, stock_minimo: e.target.value })} /></div>
           <div><label className="label">Se compra en paquetes de</label><input type="number" min={1} className="input" value={f.unidad_compra} onChange={(e) => setF({ ...f, unidad_compra: e.target.value })} /></div>
           {!editando && <div><label className="label">Stock inicial</label><input id="prod-stock" name="stock_inicial" type="number" min={0} className="input" value={f.stock_inicial} onChange={(e) => setF({ ...f, stock_inicial: e.target.value })} /></div>}
-          <div><label className="label">Código (opcional)</label><input className="input" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="Se genera solo" /></div>
+          <div><label className="label">Código de barras (opcional)</label>
+            <div className="flex gap-2"><input className="input" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="Se genera solo" />
+              <button type="button" className="btn-ghost px-3" title="Escanear con la cámara" onClick={() => setEscaneando(true)}><ScanBarcode className="h-4 w-4" /></button></div></div>
           <div className="sm:col-span-2"><label className="label">Descripción para la tienda</label><textarea rows={2} className="input" value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></div>
           <div className="sm:col-span-2">
             <label className="label">Foto del producto</label>
@@ -138,6 +145,7 @@ export default function Productos() {
           {categorias?.map((c) => <li key={c.id} className="flex items-center justify-between py-2.5 text-sm"><span>{c.nombre} <span className="text-slate-400">· {c.n_productos} productos</span></span><button className="text-slate-300 hover:text-rose-600" onClick={() => borrarCat.mutate(c.id)}><Trash2 className="h-4 w-4" /></button></li>)}
         </ul>
       </Modal>
+      <Escaner abierto={escaneando} onCerrar={() => setEscaneando(false)} titulo="Escanear código del producto" onCodigo={(c) => { setF((x) => ({ ...x, codigo: c })); setEscaneando(false) }} />
     </>
   )
 }

@@ -9,6 +9,8 @@ import { PanelLayout } from '@/layouts/PanelLayout'
 import { PublicoLayout } from '@/layouts/PublicoLayout'
 import { AuthProvider, rutaInicio, useAuth, type Rol } from '@/lib/auth'
 import { CarritoProvider } from '@/lib/carrito'
+import { I18nProvider } from '@/lib/i18n'
+import Mercado from '@/pages/emprendedor/Mercado'
 import Inicio from '@/pages/publico/Inicio'
 import Ingresar from '@/pages/publico/Ingresar'
 import Registro from '@/pages/publico/Registro'
@@ -34,7 +36,8 @@ import AdminModelos from '@/pages/admin/AdminModelos'
 import AdminProspectos from '@/pages/admin/AdminProspectos'
 import AdminBitacora from '@/pages/admin/AdminBitacora'
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15000 } } })
+// networkMode 'always': sin internet las consultas y guardados no se pausan, fallan rápido y la app usa su copia local
+const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15000, networkMode: 'offlineFirst' }, mutations: { networkMode: 'always' } } })
 
 function Protegida({ roles, children }: { roles: Rol[]; children: ReactNode }) {
   const { usuario, cargando } = useAuth()
@@ -45,9 +48,22 @@ function Protegida({ roles, children }: { roles: Rol[]; children: ReactNode }) {
   return <>{children}</>
 }
 
+/** Pantallas solo para el dueño: el empleado vuelve a la pantalla de venta. */
+function SoloDueno({ children }: { children: ReactNode }) {
+  const { usuario } = useAuth()
+  if (usuario?.rol === 'EMPLEADO') return <Navigate to="/panel/vender" replace />
+  return <>{children}</>
+}
+
+// aplicación instalable y que abre sin conexión (solo en la versión compilada)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
+      <I18nProvider>
       <AuthProvider>
         <CarritoProvider>
           <BrowserRouter>
@@ -60,18 +76,19 @@ createRoot(document.getElementById('root')!).render(
               </Route>
               <Route path="/ingresar" element={<Ingresar />} />
               <Route path="/registro" element={<Registro />} />
-              <Route path="/panel" element={<Protegida roles={['EMPRENDEDOR']}><PanelLayout /></Protegida>}>
-                <Route index element={<Resumen />} />
+              <Route path="/panel" element={<Protegida roles={['EMPRENDEDOR', 'EMPLEADO']}><PanelLayout /></Protegida>}>
+                <Route index element={<SoloDueno><Resumen /></SoloDueno>} />
                 <Route path="vender" element={<NuevaVenta />} />
                 <Route path="ventas" element={<Ventas />} />
                 <Route path="pedidos" element={<Pedidos />} />
                 <Route path="productos" element={<Productos />} />
                 <Route path="inventario" element={<Inventario />} />
-                <Route path="prediccion" element={<Prediccion />} />
-                <Route path="alertas" element={<Alertas />} />
-                <Route path="finanzas" element={<Finanzas />} />
-                <Route path="reportes" element={<Reportes />} />
-                <Route path="configuracion" element={<Configuracion />} />
+                <Route path="prediccion" element={<SoloDueno><Prediccion /></SoloDueno>} />
+                <Route path="alertas" element={<SoloDueno><Alertas /></SoloDueno>} />
+                <Route path="mercado" element={<SoloDueno><Mercado /></SoloDueno>} />
+                <Route path="finanzas" element={<SoloDueno><Finanzas /></SoloDueno>} />
+                <Route path="reportes" element={<SoloDueno><Reportes /></SoloDueno>} />
+                <Route path="configuracion" element={<SoloDueno><Configuracion /></SoloDueno>} />
               </Route>
               <Route path="/admin" element={<Protegida roles={['ADMINISTRADOR']}><PanelLayout /></Protegida>}>
                 <Route index element={<AdminResumen />} />
@@ -88,6 +105,7 @@ createRoot(document.getElementById('root')!).render(
           <Toaster richColors position="top-right" closeButton />
         </CarritoProvider>
       </AuthProvider>
+      </I18nProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

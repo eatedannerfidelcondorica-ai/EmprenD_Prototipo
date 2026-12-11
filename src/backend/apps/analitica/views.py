@@ -41,7 +41,7 @@ def variacion(actual, anterior):
 @api_view(["GET"])
 @permission_classes([EsDuenoDelNegocio])
 def panel_negocio(request):
-    negocio = request.user.negocio
+    negocio = request.user.negocio_activo
     hoy = timezone.localdate()
     vs = Venta.objects.filter(negocio=negocio, anulada=False)
     t_hoy = vs.filter(fecha_hora__gte=inicio_dia(hoy)).aggregate(t=Sum("total"), n=Count("id"))
@@ -205,7 +205,7 @@ def _respuesta_excel(contenido, nombre):
 @api_view(["GET"])
 @permission_classes([EsDuenoDelNegocio])
 def reporte_ventas_excel(request):
-    negocio = request.user.negocio
+    negocio = request.user.negocio_activo
     try:
         desde = datetime.fromisoformat(request.query_params.get("desde")).date() if request.query_params.get("desde") else timezone.localdate().replace(day=1)
         hasta = datetime.fromisoformat(request.query_params.get("hasta")).date() if request.query_params.get("hasta") else timezone.localdate()
@@ -229,7 +229,7 @@ def reporte_ventas_excel(request):
 @api_view(["GET"])
 @permission_classes([EsDuenoDelNegocio])
 def reporte_inventario_excel(request):
-    negocio = request.user.negocio
+    negocio = request.user.negocio_activo
     preds = {}
     for p in Prediccion.objects.filter(producto__negocio=negocio).order_by("producto_id", "-semana_inicio"):
         preds.setdefault(p.producto_id, p)

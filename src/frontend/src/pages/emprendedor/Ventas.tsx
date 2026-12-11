@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, Download, Eye, Receipt } from 'lucide-react'
+import { Ban, CloudOff, Download, Eye, Receipt } from 'lucide-react'
+import { useAuth } from '@/lib/auth'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Cargando, Encabezado, ImagenProducto, Modal, Paginacion, Vacio } from '@/components/ui'
@@ -7,12 +8,15 @@ import { api, descargar, mensajeError, type Pagina } from '@/lib/api'
 import { Bs, fecha, haceDiasISO, hoyISO } from '@/lib/formato'
 
 type Venta = {
+  registrada_sin_conexion?: boolean
   id: number; fecha_hora: string; total: string; metodo_pago: string; canal: string; anulada: boolean; motivo_anulacion: string
   usuario_nombre: string; n_productos: number
   detalles: { producto: number; producto_nombre: string; emoji: string; foto: string | null; cantidad: number; precio_unitario: string; subtotal: string }[]
 }
 
 export default function Ventas() {
+  const { usuario } = useAuth()
+  const esEmpleado = usuario?.rol === 'EMPLEADO'
   const qc = useQueryClient()
   const [desde, setDesde] = useState(haceDiasISO(6))
   const [hasta, setHasta] = useState(hoyISO())
@@ -61,13 +65,13 @@ export default function Ventas() {
                       <td className="font-semibold">#{v.id}</td>
                       <td className="whitespace-nowrap">{fecha(v.fecha_hora, true)}</td>
                       <td className="max-w-[280px] truncate text-slate-600">{v.detalles.map((d) => `${d.cantidad} ${d.producto_nombre}`).join(', ')}</td>
-                      <td>{v.metodo_pago === 'QR' ? 'QR' : v.metodo_pago === 'TARJETA' ? 'Tarjeta' : 'Efectivo'}</td>
+                      <td>{v.metodo_pago === 'QR' ? 'QR' : v.metodo_pago === 'TARJETA' ? 'Tarjeta' : 'Efectivo'}{v.registrada_sin_conexion && <span title="Registrada sin conexión"><CloudOff className="ml-1 inline h-3.5 w-3.5 text-amber-500" /></span>}</td>
                       <td><span className={`badge ${v.canal === 'EN_LINEA' ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-600'}`}>{v.canal === 'EN_LINEA' ? 'En línea' : 'Tienda'}</span></td>
                       <td className="text-right font-bold">{Bs(v.total)}</td>
                       <td>{v.anulada ? <span className="badge bg-rose-100 text-rose-700">Anulada</span> : <span className="badge bg-emerald-100 text-emerald-700">Válida</span>}</td>
                       <td className="whitespace-nowrap text-right">
                         <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" title="Ver detalle" onClick={() => setVer(v)}><Eye className="h-4 w-4" /></button>
-                        {!v.anulada && <button className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Anular" onClick={() => setAnular(v)}><Ban className="h-4 w-4" /></button>}
+                        {!v.anulada && !esEmpleado && <button className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Anular" onClick={() => setAnular(v)}><Ban className="h-4 w-4" /></button>}
                       </td>
                     </tr>
                   ))}

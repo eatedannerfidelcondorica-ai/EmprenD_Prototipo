@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brain, CalendarRange, Info, PackagePlus, RefreshCw, ShieldCheck, Target, TrendingUp } from 'lucide-react'
+import { Brain, CalendarRange, Info, Lightbulb, PackagePlus, RefreshCw, ShieldCheck, Target, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,12 +11,13 @@ import { fecha, n, semana, plural } from '@/lib/formato'
 type Fila = {
   producto_id: number; nombre: string; emoji: string; foto: string | null; unidad: string; categoria: string; stock_actual: number; promedio_semanal: number
   semana_inicio: string | null; cantidad: number | null; limite_inferior: number | null; limite_superior: number | null; seguridad: number | null; sugerida: number | null
+  explicacion?: string; metodo?: string | null
 }
 type Modelo = { algoritmo: string; version: number; fecha_entrenamiento: string; mae: number; rmse: number; mape: number; wape: number; wape_referencia: number; mejora_pct: number; n_productos: number; semanas_prueba: number }
 type Detalle = {
   producto: { id: number; nombre: string; emoji: string; unidad: string; stock_actual: number; stock_minimo: number; unidad_compra: number }
   historial: { semana: string; cantidad: number }[]
-  prediccion: { semana_inicio: string; cantidad: number; limite_inferior: number; limite_superior: number; seguridad: number; sugerida: number } | null
+  prediccion: { semana_inicio: string; cantidad: number; limite_inferior: number; limite_superior: number; seguridad: number; sugerida: number; explicacion?: string; metodo?: string } | null
   minimo_semanas: number
 }
 export const NOMBRE_ALGO: Record<string, string> = { RANDOM_FOREST: 'Random Forest', XGBOOST: 'XGBoost', PROMEDIO_MOVIL: 'Promedio móvil (4 semanas)' }
@@ -31,12 +32,13 @@ function DetalleProducto({ id, onCerrar }: { id: number; onCerrar: () => void })
     <Modal abierto onCerrar={onCerrar} titulo={data ? data.producto.nombre : 'Cargando...'} ancho="max-w-4xl">
       {isLoading || !data ? <Cargando /> : (
         <>
-          {!p ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Este producto aún no tiene suficiente historial. La predicción estará disponible cuando tenga al menos {data.minimo_semanas} semanas de ventas.</p> : (
+          {!p ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Este producto aún no tiene suficiente historial ni productos parecidos para estimarlo. La predicción estará disponible cuando tenga al menos {data.minimo_semanas} semanas de ventas.</p> : (
             <div className="mb-5 grid gap-3 sm:grid-cols-4">
               <div className="rounded-2xl bg-violet-50 p-4"><p className="text-xs font-semibold text-violet-700">Demanda estimada</p><p className="text-2xl font-extrabold text-violet-900">{n(p.cantidad)} <span className="text-sm">{plural(p.cantidad, data.producto.unidad)}</span></p><p className="text-xs text-violet-700">{semana(p.semana_inicio)}</p></div>
               <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-500">Rango probable (80 %)</p><p className="text-2xl font-extrabold">{n(p.limite_inferior)} – {n(p.limite_superior)}</p></div>
               <div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-500">Stock actual / seguridad</p><p className="text-2xl font-extrabold">{data.producto.stock_actual} <span className="text-sm text-slate-400">/ {p.seguridad}</span></p></div>
               <div className="rounded-2xl bg-amber-50 p-4"><p className="text-xs font-semibold text-amber-700">Compra sugerida</p><p className="text-2xl font-extrabold text-amber-900">{p.sugerida}</p><p className="text-xs text-amber-700">paquetes de {data.producto.unidad_compra}</p></div>
+              {p.explicacion && <p className="flex items-start gap-2 rounded-2xl bg-violet-50 p-4 text-sm text-violet-900 sm:col-span-4"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" /> <span><b>¿Por qué?</b> {p.explicacion}</span></p>}
             </div>
           )}
           <Pronostico etiquetas={etiquetas} unidad={data.producto.unidad}
@@ -107,7 +109,7 @@ export default function Prediccion() {
                 const sube = p.cantidad !== null && p.cantidad > p.promedio_semanal * 1.1
                 return (
                   <tr key={p.producto_id} className="cursor-pointer" onClick={() => setSel(p.producto_id)}>
-                    <td><div className="flex items-center gap-3"><ImagenProducto foto={p.foto} emoji={p.emoji} id={p.producto_id} className="h-10 w-10 text-xl" /><div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-slate-400">{p.categoria}</p></div></div></td>
+                    <td><div className="flex items-center gap-3"><ImagenProducto foto={p.foto} emoji={p.emoji} id={p.producto_id} className="h-10 w-10 text-xl" /><div className="min-w-0"><p className="font-semibold">{p.nombre} {p.metodo === 'SIMILARES' && <span className="badge ml-1 bg-sky-100 text-[10px] text-sky-700">nuevo</span>}</p><p className="text-xs text-slate-400">{p.categoria}</p>{p.explicacion && <p className="mt-0.5 max-w-md text-xs leading-snug text-violet-700">{p.explicacion}</p>}</div></div></td>
                     <td className="text-center text-slate-600">{n(p.promedio_semanal)}</td>
                     <td className="text-center">{p.cantidad === null ? <span className="text-xs text-slate-400">historial insuficiente</span> : <span className="font-extrabold text-violet-700">{n(p.cantidad)} {sube && <span className="text-xs text-amber-600">▲</span>}</span>}</td>
                     <td className="text-center text-xs text-slate-500">{p.cantidad === null ? '—' : `${n(p.limite_inferior)} – ${n(p.limite_superior)}`}</td>

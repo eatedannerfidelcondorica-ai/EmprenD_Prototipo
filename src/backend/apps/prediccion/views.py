@@ -44,7 +44,7 @@ class AlertaViewSet(mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.Gen
     pagination_class = None
 
     def get_queryset(self):
-        qs = Alerta.objects.filter(negocio=self.request.user.negocio).select_related("producto")
+        qs = Alerta.objects.filter(negocio=self.request.user.negocio_activo).select_related("producto")
         if self.action != "list":
             return qs
         estado = self.request.query_params.get("estado", "PENDIENTE")
@@ -70,7 +70,7 @@ def modelo_activo_dict():
 @api_view(["GET"])
 @permission_classes([EsDuenoDelNegocio])
 def predicciones_negocio(request):
-    return Response({"modelo": modelo_activo_dict(), "productos": filas_predicciones(request.user.negocio)})
+    return Response({"modelo": modelo_activo_dict(), "productos": filas_predicciones(request.user.negocio_activo)})
 
 
 def filas_predicciones(negocio):
@@ -93,6 +93,8 @@ def filas_predicciones(negocio):
             "limite_superior": round(p.limite_superior, 1) if p else None,
             "seguridad": p.inventario_seguridad if p else None,
             "sugerida": p.cantidad_sugerida if p else None,
+            "explicacion": p.explicacion if p else "",
+            "metodo": p.metodo if p else None,
         })
     filas.sort(key=lambda f: (f["sugerida"] is None, -(f["sugerida"] or 0), -(f["cantidad"] or 0)))
     return filas
@@ -102,7 +104,7 @@ def filas_predicciones(negocio):
 @permission_classes([EsDuenoDelNegocio])
 def prediccion_producto(request, pk):
     try:
-        prod = Producto.objects.get(pk=pk, negocio=request.user.negocio)
+        prod = Producto.objects.get(pk=pk, negocio=request.user.negocio_activo)
     except Producto.DoesNotExist:
         raise ValidationError({"detalle": "Producto no encontrado."})
     p = Prediccion.objects.filter(producto=prod).order_by("-semana_inicio").first()
@@ -113,7 +115,8 @@ def prediccion_producto(request, pk):
         "prediccion": None if not p else {
             "semana_inicio": p.semana_inicio, "cantidad": round(p.cantidad_predicha, 1),
             "limite_inferior": round(p.limite_inferior, 1), "limite_superior": round(p.limite_superior, 1),
-            "seguridad": p.inventario_seguridad, "sugerida": p.cantidad_sugerida},
+            "seguridad": p.inventario_seguridad, "sugerida": p.cantidad_sugerida,
+            "explicacion": p.explicacion, "metodo": p.metodo},
         "modelo": modelo_activo_dict(),
         "minimo_semanas": ml.MIN_SEMANAS_HISTORIAL,
     })
@@ -123,17 +126,17 @@ def prediccion_producto(request, pk):
 @permission_classes([EsDuenoDelNegocio])
 def actualizar_predicciones(request):
     try:
-        n = ml.generar_predicciones(negocio=request.user.negocio)
+        n = ml.generar_predicciones(negocio=request.user.negocio_activo)
     except ValueError as e:
         raise ValidationError({"detalle": str(e)})
-    registrar(request, "ACTUALIZAR_PREDICCIONES", "negocio", request.user.negocio.pk, str(n))
+    registrar(request, "ACTUALIZAR_PREDICCIONES", "negocio", request.user.negocio_activo.pk, str(n))
     return Response({"detalle": f"Se actualizaron {n} predicciones.", "n": n})
 
 
 @api_view(["GET"])
 @permission_classes([EsDuenoDelNegocio])
 def asistente(request):
-    negocio = request.user.negocio
+    negocio = request.user.negocio_activo
     hoy = timezone.now()
     vs = Venta.objects.filter(negocio=negocio, anulada=False)
     s1 = vs.filter(fecha_hora__gte=hoy - timedelta(days=7)).aggregate(t=Sum("total"))["t"] or 0

@@ -32,6 +32,25 @@ EmprenD_Prototipo/
 | 4 | Alertas de stock mínimo y predicción de demanda semanal (Random Forest / XGBoost) | cantidad sugerida redondeada al paquete del proveedor |
 | 5 | Reportes y finanzas (exportación a Excel) | filtros por fecha, acceso solo al propio negocio |
 
+## Novedades de la versión 1.1
+
+- **Ventas sin internet (PWA):** la pantalla de venta funciona sin conexión; las ventas quedan en cola y se sincronizan solas al volver la señal, sin duplicarse (identificador único por venta). La app se puede instalar en el celular.
+- **Escáner de código de barras** con la cámara (Nueva venta y Productos).
+- **Venta por voz:** "dos cocas y un pan" agrega los productos al carrito.
+- **Calendario alteño** (Alasita, Gran Poder, Carnaval, Día de la Madre, aguinaldo, etc.) usado por el modelo de predicción.
+- **Predicción explicada:** cada pronóstico dice en palabras por qué sube o baja.
+- **Productos nuevos:** se predicen con productos similares cuando tienen menos de 8 semanas de historial.
+- **Precios y mercado:** precios sugeridos con motivo y botón "Aplicar", y comparación anónima con otros negocios (solo medianas y percentiles, mínimo 2 negocios).
+- **Cuentas de empleado:** venden, atienden pedidos y registran ingresos, pero no ven costos, finanzas ni reportes, y no pueden anular ventas.
+- **Tus datos son tuyos:** descarga de todos los datos en ZIP (CSV + JSON) y respaldo automático diario (`python manage.py respaldar`, tarea Celery 02:30).
+- **Verificación en dos pasos (TOTP)** con Google Authenticator o similar.
+- **Programa de referidos:** código `EMP-XXXXXX`; quien invita y el invitado ganan un mes gratis.
+- **WhatsApp:** compartir catálogo, escribir al negocio, avisar al cliente del estado de su pedido.
+- **QR de cobro** del negocio mostrado al elegir pago con QR.
+- **Idioma aymara (base)** seleccionable en el panel (ES / AY). La traducción debe ser revisada por un hablante nativo.
+
+Nuevas dependencias: `pyotp`, `segno` (backend) y `@zxing/browser`, `@zxing/library` (frontend). Tras actualizar, ejecutar `python manage.py migrate`.
+
 ## Instalación
 
 ```bash

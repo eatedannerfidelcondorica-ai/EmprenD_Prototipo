@@ -30,6 +30,7 @@ class Usuario(AbstractUser):
         ADMINISTRADOR = "ADMINISTRADOR", "Administrador"
         EMPRENDEDOR = "EMPRENDEDOR", "Emprendedor"
         COMPRADOR = "COMPRADOR", "Comprador"
+        EMPLEADO = "EMPLEADO", "Empleado"
 
     username = None
     first_name = None
@@ -40,6 +41,11 @@ class Usuario(AbstractUser):
     telefono = models.CharField(max_length=20, blank=True)
     rol = models.CharField(max_length=15, choices=Rol.choices, default=Rol.COMPRADOR)
     foto = models.ImageField(upload_to="usuarios/", blank=True, null=True)
+    # empleado: negocio donde trabaja (solo puede vender y atender pedidos)
+    negocio_empleo = models.ForeignKey("Negocio", on_delete=models.CASCADE, null=True, blank=True, related_name="empleados")
+    # verificación en dos pasos (TOTP)
+    totp_secreto = models.CharField(max_length=64, blank=True)
+    dos_pasos = models.BooleanField(default=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["nombre"]
@@ -55,6 +61,15 @@ class Usuario(AbstractUser):
     @property
     def nombre_completo(self):
         return f"{self.nombre} {self.apellido}".strip()
+
+    @property
+    def negocio_activo(self):
+        """Negocio con el que trabaja el usuario: el propio (emprendedor) o el de su empleador (empleado)."""
+        if self.rol == Usuario.Rol.EMPRENDEDOR:
+            return getattr(self, "negocio", None)
+        if self.rol == Usuario.Rol.EMPLEADO:
+            return self.negocio_empleo
+        return None
 
 
 class Negocio(models.Model):
@@ -91,6 +106,10 @@ class Negocio(models.Model):
     acepta_delivery = models.BooleanField(default=True)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.ACTIVO)
     creado = models.DateTimeField(auto_now_add=True)
+    # programa de referidos
+    codigo_referido = models.CharField(max_length=12, unique=True, null=True, blank=True)
+    referido_por = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="referidos")
+    meses_gratis = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         db_table = "negocio"
@@ -98,6 +117,20 @@ class Negocio(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @staticmethod
+    def generar_codigo():
+        import secrets
+        alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        while True:
+            c = "EMP-" + "".join(secrets.choice(alfabeto) for _ in range(6))
+            if not Negocio.objects.filter(codigo_referido=c).exists():
+                return c
+
+    def save(self, *args, **kwargs):
+        if not self.codigo_referido:
+            self.codigo_referido = self.generar_codigo()
+        super().save(*args, **kwargs)
 
 
 class Resena(models.Model):

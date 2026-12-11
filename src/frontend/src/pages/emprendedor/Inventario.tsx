@@ -1,3 +1,4 @@
+import { useAuth } from '@/lib/auth'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDownCircle, ArrowUpCircle, PackagePlus, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
@@ -15,6 +16,8 @@ const TIPOS: Record<string, { t: string; c: string }> = {
 }
 
 export default function Inventario() {
+  const { usuario } = useAuth()
+  const esEmpleado = usuario?.rol === 'EMPLEADO'
   const qc = useQueryClient()
   const [sp] = useSearchParams()
   const [pagina, setPagina] = useState(1)
@@ -58,7 +61,7 @@ export default function Inventario() {
         pie={<><button className="btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button><button className="btn-primary" disabled={!f.producto || !f.cantidad || guardar.isPending} onClick={() => guardar.mutate()}>{guardar.isPending && <Spinner className="h-4 w-4" />} Guardar</button></>}>
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-2">
-            {[['ENTRADA', 'Ingreso de mercadería', PackagePlus], ['AJUSTE', 'Ajuste de inventario', SlidersHorizontal]].map(([v, t, I]) => {
+            {[['ENTRADA', 'Ingreso de mercadería', PackagePlus], ['AJUSTE', 'Ajuste de inventario', SlidersHorizontal]].filter(([v]) => !esEmpleado || v === 'ENTRADA').map(([v, t, I]) => {
               const Icono = I as typeof PackagePlus
               return <button key={v as string} onClick={() => setF({ ...f, tipo: v as string, motivo: v === 'ENTRADA' ? 'Compra a proveedor' : 'Conteo físico' })} className={`flex items-center gap-2 rounded-xl p-3 text-sm font-semibold ring-2 ${f.tipo === v ? 'bg-brand-50 ring-brand-500' : 'ring-slate-200'}`}><Icono className="h-4 w-4 text-brand-600" />{t as string}</button>
             })}

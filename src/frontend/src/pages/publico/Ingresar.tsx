@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, LogIn } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -41,6 +41,8 @@ export default function Ingresar() {
   const [ver, setVer] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
+  const [pideCodigo, setPideCodigo] = useState(false)
+  const [codigo, setCodigo] = useState('')
 
   useEffect(() => { if (usuario) nav(sp.get('siguiente') || rutaInicio(usuario), { replace: true }) }, [usuario])
 
@@ -48,7 +50,8 @@ export default function Ingresar() {
     e?.preventDefault()
     setError(''); setCargando(true)
     try {
-      const u = await ingresar(em, pw)
+      const u = await ingresar(em, pw, pideCodigo ? codigo : undefined)
+      if (!u) { setPideCodigo(true); return }
       toast.success(`¡Bienvenido, ${u.nombre}!`)
     } catch (err) {
       setError(mensajeError(err, 'Correo o contraseña incorrectos.'))
@@ -78,6 +81,14 @@ export default function Ingresar() {
                 <button type="button" onClick={() => setVer(!ver)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="Mostrar contraseña">{ver ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
               </div>
             </div>
+            {pideCodigo && (
+              <div className="rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-200">
+                <label className="label flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand-600" /> Código de verificación</label>
+                <input id="codigo-2fa" name="codigo" className="input py-3 text-center text-2xl font-bold tracking-[.5em]" inputMode="numeric" autoComplete="one-time-code"
+                  maxLength={6} autoFocus required value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
+                <p className="mt-2 text-xs text-slate-500">Abre tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator u otra) y escribe el código de 6 dígitos.</p>
+              </div>
+            )}
             {error && <p id="msg-error" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p>}
             <button id="btn-ingresar" type="submit" className="btn-primary w-full py-3 text-base" disabled={cargando}>{cargando ? <Spinner className="h-5 w-5" /> : <LogIn className="h-5 w-5" />} Ingresar</button>
             <p className="text-center text-xs text-slate-400">Conexión protegida · Tras 5 intentos fallidos el acceso se bloquea 15 minutos</p>

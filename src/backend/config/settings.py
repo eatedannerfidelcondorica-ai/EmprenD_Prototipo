@@ -23,6 +23,7 @@ def env_bool(nombre, defecto=False):
 SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-solo-local-cambiar-en-produccion-9f3k2l1m")
 DEBUG = env_bool("DJANGO_DEBUG", True)
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "localhost,127.0.0.1").split(",")]
+CSRF_TRUSTED_ORIGINS = [o for o in env("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -76,7 +77,23 @@ WSGI_APPLICATION = "config.wsgi.application"
 # ---------------------------------------------------------------- Base de datos
 # PostgreSQL 18 es la base de datos oficial del sistema.
 # Si no se configura DB_NAME, se usa SQLite solo para una demostración rápida.
-if env("DB_NAME"):
+if env("DATABASE_URL"):
+    # base de datos administrada en la nube (cadena de conexión postgres://usuario:clave@host:puerto/base)
+    from urllib.parse import urlparse, parse_qs
+    _u = urlparse(env("DATABASE_URL"))
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _u.path.lstrip("/"),
+            "USER": _u.username or "",
+            "PASSWORD": _u.password or "",
+            "HOST": _u.hostname or "",
+            "PORT": str(_u.port or 5432),
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {k: v[0] for k, v in parse_qs(_u.query).items() if k in ("sslmode",)},
+        }
+    }
+elif env("DB_NAME"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",

@@ -15,7 +15,7 @@ export default function Registro() {
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const [rol, setRol] = useState<'EMPRENDEDOR' | 'COMPRADOR'>(sp.get('rol') === 'COMPRADOR' ? 'COMPRADOR' : 'EMPRENDEDOR')
-  const [f, setF] = useState({ nombre: '', apellido: '', email: '', telefono: '', password: '', password2: '', nombre_negocio: '', rubro: 'REGALOS' })
+  const [f, setF] = useState({ nombre: '', apellido: '', email: '', telefono: '', password: '', password2: '', nombre_negocio: '', rubro: 'REGALOS', codigo_referido: (sp.get('ref') || '').toUpperCase() })
   const [acepto, setAcepto] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
@@ -65,6 +65,9 @@ export default function Registro() {
                 <div><label className="label">Nombre del negocio *</label><input required className="input" value={f.nombre_negocio} onChange={set('nombre_negocio')} placeholder="Ej.: Tienda Mi Esperanza" /></div>
                 <div><label className="label">Rubro</label>
                   <select className="input" value={f.rubro} onChange={set('rubro')}>{RUBROS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+                <div className="sm:col-span-2"><label className="label">Código de invitación (opcional)</label>
+                  <input id="codigo-referido" className="input uppercase" value={f.codigo_referido} onChange={set('codigo_referido')} placeholder="EMP-XXXXXX" />
+                  <p className="mt-1 text-xs text-slate-500">Si otro emprendedor te invitó, escribe su código: los dos reciben un mes gratis.</p></div>
               </>
             )}
             <div><label className="label">Contraseña *</label><input required type="password" minLength={8} className="input" value={f.password} onChange={set('password')} placeholder="Mínimo 8 caracteres" /></div>

@@ -39,6 +39,8 @@ class Prediccion(models.Model):
     limite_superior = models.FloatField()
     inventario_seguridad = models.IntegerField(default=0)
     cantidad_sugerida = models.IntegerField(default=0)
+    explicacion = models.CharField(max_length=300, blank=True)
+    metodo = models.CharField(max_length=12, default="MODELO")  # MODELO o SIMILARES (producto nuevo)
     creado = models.DateTimeField(auto_now=True)
 
     class Meta:

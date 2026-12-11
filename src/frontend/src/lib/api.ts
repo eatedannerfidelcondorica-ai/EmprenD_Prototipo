@@ -30,8 +30,9 @@ async function renovar(): Promise<string | null> {
     const { data } = await axios.post('/api/v1/auth/token/refresh/', { refresh: r })
     tokens.guardar(data.access, data.refresh)
     return data.access
-  } catch {
-    tokens.borrar()
+  } catch (e) {
+    // solo se cierra la sesión si el servidor rechazó el token; sin internet se conserva
+    if ((e as AxiosError)?.response) tokens.borrar()
     return null
   }
 }
@@ -50,7 +51,7 @@ api.interceptors.response.use(
         ;(original.headers as Record<string, string>).Authorization = `Bearer ${nuevo}`
         return api(original)
       }
-      window.dispatchEvent(new Event('emprend:sesion-expirada'))
+      if (!tokens.refresh) window.dispatchEvent(new Event('emprend:sesion-expirada'))
     }
     return Promise.reject(error)
   },

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bike, Package, Phone, Store } from 'lucide-react'
+import { Bike, MessageCircle, Package, Phone, Store } from 'lucide-react'
+import { abrirWhatsApp } from '@/lib/whatsapp'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Cargando, ImagenProducto, Vacio } from '@/components/ui'
@@ -68,7 +69,9 @@ export default function MisPedidos() {
                 <div className="space-y-2 rounded-2xl bg-slate-50 p-4 text-sm">
                   <p className="flex items-center gap-2">{p.tipo_entrega === 'DELIVERY' ? <Bike className="h-4 w-4" /> : <Store className="h-4 w-4" />} {p.tipo_entrega === 'DELIVERY' ? `Envío: ${p.direccion_entrega}` : 'Recojo en tienda'}</p>
                   <p className="flex items-center gap-2"><Package className="h-4 w-4" /> Pago: {p.metodo_pago === 'QR' ? 'QR' : 'Efectivo'}</p>
-                  {p.negocio_telefono && <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> Negocio: {p.negocio_telefono}</p>}
+                  {p.negocio_telefono && <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> Negocio: {p.negocio_telefono}
+                    <button className="inline-flex items-center gap-1 rounded-lg bg-[#25D366] px-2 py-1 text-[11px] font-bold text-white" onClick={() => abrirWhatsApp(`Hola ${p.negocio_nombre}, le escribo por mi pedido #${p.id} en EmprenD.`, p.negocio_telefono)}>
+                      <MessageCircle className="h-3 w-3" /> WhatsApp</button></p>}
                   <p className="pt-2 text-lg font-extrabold text-ink-900">Total {Bs(p.total)}</p>
                   {p.estado === 'PENDIENTE' && <button className="btn-ghost btn-sm w-full" onClick={() => cancelar.mutate(p.id)}>Cancelar pedido</button>}
                 </div>

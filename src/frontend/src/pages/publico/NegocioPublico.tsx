@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { ArrowLeft, Bike, Clock, MapPin, Phone, Star } from 'lucide-react'
+import { ArrowLeft, Bike, Clock, MapPin, MessageCircle, Phone, Share2, Star } from 'lucide-react'
+import { abrirWhatsApp, urlTiendaNegocio } from '@/lib/whatsapp'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -48,6 +49,16 @@ export default function NegocioPublico() {
                 <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> {ng.horario}</span>
                 {ng.telefono && <span className="flex items-center gap-1.5"><Phone className="h-4 w-4" /> {ng.telefono}</span>}
                 {ng.acepta_delivery && <span className="flex items-center gap-1.5"><Bike className="h-4 w-4" /> Envío a domicilio</span>}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {ng.telefono && (
+                  <button id="btn-whatsapp-negocio" className="btn bg-[#25D366] text-white hover:bg-[#1ebe5b]" onClick={() => abrirWhatsApp(`Hola ${ng.nombre}, vi su tienda en EmprenD y quiero hacer una consulta.`, ng.telefono)}>
+                    <MessageCircle className="h-4 w-4" /> Escribir por WhatsApp
+                  </button>
+                )}
+                <button id="btn-compartir-catalogo" className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20" onClick={() => abrirWhatsApp(`Mira el catálogo de ${ng.nombre} en EmprenD: ${urlTiendaNegocio(ng.id)}`)}>
+                  <Share2 className="h-4 w-4" /> Compartir catálogo
+                </button>
               </div>
             </div>
           </div>

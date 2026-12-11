@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Bike, ClipboardList, Phone, Store } from 'lucide-react'
+import { Bike, ClipboardList, MessageCircle, Phone, Store } from 'lucide-react'
+import { abrirWhatsApp } from '@/lib/whatsapp'
+import { useAuth } from '@/lib/auth'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Cargando, Encabezado, ImagenProducto, Vacio } from '@/components/ui'
@@ -15,6 +17,7 @@ const SIGUIENTE: Record<string, { estado: string; t: string }[]> = {
 }
 
 export default function Pedidos() {
+  const { usuario } = useAuth()
   const qc = useQueryClient()
   const [filtro, setFiltro] = useState('')
   const { data, isLoading } = useQuery({ queryKey: ['pedidos', filtro], queryFn: async () => (await api.get<Pagina<Pedido>>('/pedidos/', { params: { estado: filtro || undefined } })).data, refetchInterval: 30000 })
@@ -42,7 +45,10 @@ export default function Pedidos() {
               </div>
               <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
                 <p className="font-semibold">{p.comprador_nombre}</p>
-                <p className="flex items-center gap-1.5 text-slate-500"><Phone className="h-3.5 w-3.5" /> {p.telefono_contacto || '—'}</p>
+                <p className="flex items-center gap-1.5 text-slate-500"><Phone className="h-3.5 w-3.5" /> {p.telefono_contacto || '—'}
+                  {p.telefono_contacto && <button className="ml-auto inline-flex items-center gap-1 rounded-lg bg-[#25D366] px-2 py-1 text-[11px] font-bold text-white" title="Avisar al cliente por WhatsApp"
+                    onClick={() => abrirWhatsApp(`Hola ${p.comprador_nombre}, le escribe ${usuario?.negocio_nombre ?? 'su tienda'} por su pedido #${p.id} (Bs ${p.total}). Estado: ${p.estado_nombre}.${p.tipo_entrega === 'DELIVERY' ? ' Se lo enviaremos a: ' + p.direccion_entrega + '.' : ' Puede recogerlo en la tienda.'} ¡Gracias por su compra!`, p.telefono_contacto)}>
+                    <MessageCircle className="h-3 w-3" /> Avisar</button>}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-slate-600">{p.tipo_entrega === 'DELIVERY' ? <><Bike className="h-3.5 w-3.5" /> Envío: {p.direccion_entrega}</> : <><Store className="h-3.5 w-3.5" /> Recojo en tienda</>} · {p.metodo_pago === 'QR' ? 'Pago QR' : 'Efectivo'}</p>
                 {p.nota && <p className="mt-1 text-xs italic text-slate-500">“{p.nota}”</p>}
               </div>

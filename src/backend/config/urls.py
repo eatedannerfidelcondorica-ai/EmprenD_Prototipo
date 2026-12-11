@@ -7,6 +7,8 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.analitica import views as an
+from apps.analitica import mercado
+from apps.cuentas import extra
 from apps.cuentas import views as cu
 from apps.inventario import views as inv
 from apps.prediccion import views as pr
@@ -37,6 +39,15 @@ api = [
     path("auth/me/", cu.MeView.as_view()),
     path("auth/cambiar-password/", cu.cambiar_password),
     path("mi-negocio/", cu.MiNegocioView.as_view()),
+    path("mi-negocio/empleados/", extra.EmpleadosView.as_view()),
+    path("mi-negocio/empleados/<int:pk>/", extra.EmpleadoDetalleView.as_view()),
+    path("mi-negocio/exportar/", extra.exportar_mis_datos),
+    path("auth/2fa/configurar/", extra.dos_pasos_configurar),
+    path("auth/2fa/activar/", extra.dos_pasos_activar),
+    path("auth/2fa/desactivar/", extra.dos_pasos_desactivar),
+    path("analitica/comparacion/", mercado.comparacion),
+    path("precios-sugeridos/", mercado.precios_sugeridos),
+    path("precios-sugeridos/aplicar/", mercado.aplicar_precio),
     path("resenas/", cu.ResenaView.as_view()),
     path("prospectos/", cu.crear_prospecto),
     path("analitica/panel/", an.panel_negocio),
