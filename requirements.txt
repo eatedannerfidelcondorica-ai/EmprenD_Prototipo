@@ -18,3 +18,5 @@ pillow>=10.4
 celery>=5.4
 redis>=5.0
 gunicorn>=22.0; sys_platform != "win32"
+pyotp>=2.9
+segno>=1.6

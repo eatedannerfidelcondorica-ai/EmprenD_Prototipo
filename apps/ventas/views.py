@@ -1,13 +1,14 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.db.models import Prefetch
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from apps.cuentas.permissions import EsComprador, EsDuenoDelNegocio
+from apps.cuentas.models import Usuario
+from apps.cuentas.permissions import EsComprador, EsDuenoDelNegocio, EsPersonalDelNegocio
 from apps.cuentas.utils import registrar
 
 from .models import Pedido, Transaccion, Venta
@@ -26,11 +27,12 @@ def rango_fechas(params):
 
 class VentaViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     """Controlador del módulo de ventas."""
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsPersonalDelNegocio]
     serializer_class = VentaSerializer
+    escritura_empleado = True
 
     def get_queryset(self):
-        qs = (Venta.objects.filter(negocio=self.request.user.negocio)
+        qs = (Venta.objects.filter(negocio=self.request.user.negocio_activo)
               .select_related("usuario").prefetch_related("detalles__producto"))
         try:
             d, h = rango_fechas(self.request.query_params)
@@ -49,9 +51,24 @@ class VentaViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
     def create(self, request, *args, **kwargs):
         datos = self.get_serializer(data=request.data)
         datos.is_valid(raise_exception=True)
+        v = datos.validated_data
+        negocio = request.user.negocio_activo
+        id_cliente = v.get("id_cliente")
+        if id_cliente:
+            # venta registrada sin conexión que se vuelve a enviar: no se duplica
+            previa = Venta.objects.filter(id_cliente=id_cliente, negocio=negocio).first()
+            if previa:
+                return Response(VentaSerializer(self.get_queryset().get(pk=previa.pk)).data, status=status.HTTP_200_OK)
+        fecha = None
+        if v.get("fecha_hora_cliente"):
+            f = v["fecha_hora_cliente"]
+            ahora = timezone.now()
+            if ahora - timedelta(days=7) <= f <= ahora + timedelta(minutes=5):
+                fecha = min(f, ahora)
         try:
-            venta = ServicioVentas.registrar_venta(request.user.negocio, request.user, datos.validated_data["items"],
-                                                   metodo_pago=datos.validated_data.get("metodo_pago", Venta.Metodo.EFECTIVO))
+            venta = ServicioVentas.registrar_venta(negocio, request.user, v["items"],
+                                                   metodo_pago=v.get("metodo_pago", Venta.Metodo.EFECTIVO), fecha_hora=fecha,
+                                                   id_cliente=id_cliente, sin_conexion=bool(v.get("fecha_hora_cliente")))
         except ValueError as e:
             raise ValidationError({"detalle": str(e)})
         registrar(request, "REGISTRAR_VENTA", "venta", venta.pk, f"Bs {venta.total}")
@@ -60,6 +77,8 @@ class VentaViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
 
     @action(detail=True, methods=["post"])
     def anular(self, request, pk=None):
+        if request.user.rol == Usuario.Rol.EMPLEADO:
+            raise PermissionDenied("Solo el dueño del negocio puede anular ventas.")
         venta = self.get_object()
         motivo = str(request.data.get("motivo", "")).strip()
         if not motivo:
@@ -73,11 +92,12 @@ class VentaViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Crea
 
 
 class PedidoNegocioViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsPersonalDelNegocio]
     serializer_class = PedidoSerializer
+    escritura_empleado = True
 
     def get_queryset(self):
-        qs = Pedido.objects.filter(negocio=self.request.user.negocio).select_related("comprador", "negocio").prefetch_related("detalles__producto")
+        qs = Pedido.objects.filter(negocio=self.request.user.negocio_activo).select_related("comprador", "negocio").prefetch_related("detalles__producto")
         if self.request.query_params.get("estado"):
             qs = qs.filter(estado=self.request.query_params["estado"])
         return qs
@@ -134,10 +154,10 @@ class TransaccionViewSet(viewsets.ModelViewSet):
     serializer_class = TransaccionSerializer
 
     def get_queryset(self):
-        qs = Transaccion.objects.filter(negocio=self.request.user.negocio)
+        qs = Transaccion.objects.filter(negocio=self.request.user.negocio_activo)
         if self.request.query_params.get("tipo"):
             qs = qs.filter(tipo=self.request.query_params["tipo"])
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(negocio=self.request.user.negocio)
+        serializer.save(negocio=self.request.user.negocio_activo)

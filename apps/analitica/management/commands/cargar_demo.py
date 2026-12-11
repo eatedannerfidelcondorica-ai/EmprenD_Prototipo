@@ -256,6 +256,8 @@ class Command(BaseCommand):
                                              apellido="Condori Candia", telefono="")
             for f, n, t in EVENTOS:
                 EventoCalendario.objects.update_or_create(fecha=f, nombre=n, defaults={"tipo": t})
+            from apps.analitica.calendario import cargar_calendario
+            cargar_calendario(EventoCalendario)  # calendario alteño completo (2026-2028)
             fechas_evento = {date.fromisoformat(f) for f, _, _ in EVENTOS}
 
             self.stdout.write("Descargando fotos reales de los productos...")

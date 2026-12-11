@@ -21,14 +21,17 @@ class DetalleVentaSerializer(serializers.ModelSerializer):
 class VentaSerializer(serializers.ModelSerializer):
     detalles = DetalleVentaSerializer(many=True, read_only=True)
     items = ItemSerializer(many=True, write_only=True)
+    id_cliente = serializers.UUIDField(required=False, allow_null=True)
+    fecha_hora_cliente = serializers.DateTimeField(required=False, write_only=True)
     usuario_nombre = serializers.CharField(source="usuario.nombre", read_only=True, default="")
     n_productos = serializers.SerializerMethodField()
 
     class Meta:
         model = Venta
         fields = ["id", "fecha_hora", "total", "metodo_pago", "canal", "anulada", "motivo_anulacion",
-                  "detalles", "items", "usuario_nombre", "n_productos"]
-        read_only_fields = ["id", "fecha_hora", "total", "canal", "anulada", "motivo_anulacion"]
+                  "detalles", "items", "usuario_nombre", "n_productos",
+                  "id_cliente", "fecha_hora_cliente", "registrada_sin_conexion"]
+        read_only_fields = ["id", "fecha_hora", "total", "canal", "anulada", "motivo_anulacion", "registrada_sin_conexion"]
 
     def get_n_productos(self, obj):
         return sum(d.cantidad for d in obj.detalles.all())
@@ -39,7 +42,7 @@ class VentaSerializer(serializers.ModelSerializer):
         ids = [i["producto_id"] for i in items]
         if len(ids) != len(set(ids)):
             raise serializers.ValidationError("Hay productos repetidos en la venta.")
-        negocio = self.context["request"].user.negocio
+        negocio = self.context["request"].user.negocio_activo
         validos = set(negocio.productos.filter(id__in=ids, activo=True).values_list("id", flat=True))
         if set(ids) - validos:
             raise serializers.ValidationError("Uno o más productos no pertenecen a su negocio.")

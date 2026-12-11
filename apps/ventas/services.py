@@ -15,11 +15,13 @@ class ServicioVentas:
 
     @staticmethod
     @transaction.atomic
-    def registrar_venta(negocio, usuario, items, metodo_pago=Venta.Metodo.EFECTIVO, canal=Venta.Canal.TIENDA, fecha_hora=None):
+    def registrar_venta(negocio, usuario, items, metodo_pago=Venta.Metodo.EFECTIVO, canal=Venta.Canal.TIENDA, fecha_hora=None,
+                        id_cliente=None, sin_conexion=False):
         if not items:
             raise ValueError("La venta no tiene productos.")
         venta = Venta.objects.create(negocio=negocio, usuario=usuario, metodo_pago=metodo_pago, canal=canal,
-                                     fecha_hora=fecha_hora or timezone.now())
+                                     fecha_hora=fecha_hora or timezone.now(), id_cliente=id_cliente,
+                                     registrada_sin_conexion=sin_conexion)
         for item in items:
             producto = Producto.objects.select_for_update().get(pk=item["producto_id"], negocio=negocio, activo=True)
             cantidad = int(item["cantidad"])

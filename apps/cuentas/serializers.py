@@ -1,5 +1,6 @@
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from django.db import models
 from django.db.models import Avg, Count
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -10,20 +11,30 @@ from .models import Bitacora, Negocio, Prospecto, Resena, Usuario
 class UsuarioSerializer(serializers.ModelSerializer):
     negocio_id = serializers.SerializerMethodField()
     negocio_nombre = serializers.SerializerMethodField()
+    negocio_qr = serializers.SerializerMethodField()
+    negocio_telefono = serializers.SerializerMethodField()
 
     class Meta:
         model = Usuario
         fields = ["id", "email", "nombre", "apellido", "telefono", "rol", "foto", "is_active", "date_joined",
-                  "negocio_id", "negocio_nombre"]
-        read_only_fields = ["id", "email", "rol", "is_active", "date_joined"]
+                  "negocio_id", "negocio_nombre", "negocio_qr", "negocio_telefono", "dos_pasos"]
+        read_only_fields = ["id", "email", "rol", "is_active", "date_joined", "dos_pasos"]
 
     def get_negocio_id(self, obj):
-        n = getattr(obj, "negocio", None) if obj.rol == Usuario.Rol.EMPRENDEDOR else None
+        n = obj.negocio_activo
         return n.id if n else None
 
     def get_negocio_nombre(self, obj):
-        n = getattr(obj, "negocio", None) if obj.rol == Usuario.Rol.EMPRENDEDOR else None
+        n = obj.negocio_activo
         return n.nombre if n else None
+
+    def get_negocio_qr(self, obj):
+        n = obj.negocio_activo
+        return n.qr_pago.url if n and n.qr_pago else None
+
+    def get_negocio_telefono(self, obj):
+        n = obj.negocio_activo
+        return n.telefono if n else ""
 
 
 class TokenSerializer(TokenObtainPairSerializer):
@@ -45,6 +56,13 @@ class RegistroSerializer(serializers.Serializer):
     rol = serializers.ChoiceField(choices=[Usuario.Rol.EMPRENDEDOR, Usuario.Rol.COMPRADOR])
     nombre_negocio = serializers.CharField(max_length=120, required=False, allow_blank=True)
     rubro = serializers.ChoiceField(choices=Negocio.Rubro.choices, required=False)
+    codigo_referido = serializers.CharField(max_length=12, required=False, allow_blank=True)
+
+    def validate_codigo_referido(self, v):
+        v = (v or "").strip().upper()
+        if v and not Negocio.objects.filter(codigo_referido=v).exists():
+            raise serializers.ValidationError("El código de invitación no existe.")
+        return v
 
     def validate_email(self, v):
         v = v.lower().strip()
@@ -64,8 +82,13 @@ class RegistroSerializer(serializers.Serializer):
             email=data["email"], password=data["password"], nombre=data["nombre"].strip(),
             apellido=data.get("apellido", "").strip(), telefono=data.get("telefono", ""), rol=data["rol"])
         if u.rol == Usuario.Rol.EMPRENDEDOR:
+            ref = Negocio.objects.filter(codigo_referido=data.get("codigo_referido") or "-").first()
             Negocio.objects.create(propietario=u, nombre=data["nombre_negocio"].strip(),
-                                   rubro=data.get("rubro") or Negocio.Rubro.ABARROTES, telefono=u.telefono)
+                                   rubro=data.get("rubro") or Negocio.Rubro.ABARROTES, telefono=u.telefono,
+                                   referido_por=ref, meses_gratis=1 if ref else 0)
+            if ref:
+                # programa de referidos: un mes gratis para quien invita y otro para el nuevo negocio
+                Negocio.objects.filter(pk=ref.pk).update(meses_gratis=models.F("meses_gratis") + 1)
         return u
 
 
@@ -83,12 +106,17 @@ class CambiarPasswordSerializer(serializers.Serializer):
 class NegocioSerializer(serializers.ModelSerializer):
     propietario_nombre = serializers.CharField(source="propietario.nombre_completo", read_only=True)
     rubro_nombre = serializers.CharField(source="get_rubro_display", read_only=True)
+    n_referidos = serializers.SerializerMethodField()
 
     class Meta:
         model = Negocio
         fields = ["id", "nombre", "rubro", "rubro_nombre", "descripcion", "direccion", "zona", "ciudad", "telefono",
-                  "horario", "logo", "qr_pago", "acepta_delivery", "estado", "creado", "propietario_nombre"]
-        read_only_fields = ["id", "estado", "creado"]
+                  "horario", "logo", "qr_pago", "acepta_delivery", "estado", "creado", "propietario_nombre",
+                  "codigo_referido", "meses_gratis", "n_referidos"]
+        read_only_fields = ["id", "estado", "creado", "codigo_referido", "meses_gratis"]
+
+    def get_n_referidos(self, obj):
+        return obj.referidos.count()
 
 
 class NegocioPublicoSerializer(serializers.ModelSerializer):

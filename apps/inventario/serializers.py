@@ -56,9 +56,16 @@ class ProductoSerializer(FotoMixin, serializers.ModelSerializer):
 
     def validate_categoria(self, c):
         req = self.context["request"]
-        if c and c.negocio_id != req.user.negocio.id:
+        if c and c.negocio_id != req.user.negocio_activo.id:
             raise serializers.ValidationError("Categoría no válida.")
         return c
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        req = self.context.get("request")
+        if req is not None and getattr(req.user, "rol", "") == "EMPLEADO":
+            data.pop("costo", None)  # el empleado no ve costos ni márgenes
+        return data
 
 
 class ProductoCrearSerializer(ProductoSerializer):
@@ -95,7 +102,7 @@ class MovimientoSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         req = self.context["request"]
-        if attrs["producto"].negocio_id != req.user.negocio.id:
+        if attrs["producto"].negocio_id != req.user.negocio_activo.id:
             raise serializers.ValidationError({"producto": "Producto no válido."})
         if attrs["tipo"] not in (MovimientoInventario.Tipo.ENTRADA, MovimientoInventario.Tipo.AJUSTE):
             raise serializers.ValidationError({"tipo": "Solo se registran ingresos o ajustes manuales."})

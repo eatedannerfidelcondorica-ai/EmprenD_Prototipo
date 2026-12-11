@@ -45,8 +45,21 @@ class LoginView(TokenObtainPairView):
             if restantes <= 0:
                 msg = f"Cuenta bloqueada temporalmente por intentos fallidos. Intente de nuevo en {settings.LOGIN_BLOQUEO_MIN} minutos."
             return Response({"detalle": msg}, status=status.HTTP_401_UNAUTHORIZED)
-        cache.delete(clave)
         u = Usuario.objects.get(email=email)
+        if u.dos_pasos:
+            from .extra import verificar_codigo
+            codigo = request.data.get("codigo")
+            if not codigo:
+                # contraseña correcta: falta el código de la aplicación de autenticación
+                return Response({"requiere_2fa": True,
+                                 "detalle": "Ingrese el código de 6 dígitos de su aplicación de autenticación."})
+            if not verificar_codigo(u, codigo):
+                fallos += 1
+                cache.set(clave, fallos, settings.LOGIN_BLOQUEO_MIN * 60)
+                registrar(request, "LOGIN_FALLIDO", "usuario", u.pk, "código 2FA incorrecto")
+                return Response({"detalle": "El código de verificación no es correcto.", "requiere_2fa": True},
+                                status=status.HTTP_401_UNAUTHORIZED)
+        cache.delete(clave)
         Usuario.objects.filter(pk=u.pk).update(last_login=timezone.now())
         Bitacora.objects.create(usuario=u, accion="LOGIN", entidad="usuario", entidad_id=str(u.pk), ip=ip_cliente(request))
         return resp
@@ -98,7 +111,7 @@ class MiNegocioView(generics.RetrieveUpdateAPIView):
     permission_classes = [EsDuenoDelNegocio]
 
     def get_object(self):
-        return self.request.user.negocio
+        return self.request.user.negocio_activo
 
     def perform_update(self, serializer):
         serializer.save()

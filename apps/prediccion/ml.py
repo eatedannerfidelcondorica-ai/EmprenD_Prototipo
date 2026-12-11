@@ -70,11 +70,16 @@ def cargar_demanda_semanal(hasta_semana=None):
     rubros = {r: i for i, r in enumerate(sorted({p.negocio.rubro for p in info.values()}))}
     eventos = pd.Series(1, index=pd.to_datetime(list(EventoCalendario.objects.values_list("fecha", flat=True))))
     ev_semana = {}
+    ev_nombres = {}
     if len(eventos):
         idx = eventos.index
         lunes_ev = (idx - pd.to_timedelta(idx.weekday, unit="D")).date
         for l in lunes_ev:
             ev_semana[l] = ev_semana.get(l, 0) + 1
+    for f, nombre in EventoCalendario.objects.values_list("fecha", "nombre"):
+        ev_nombres.setdefault(lunes(f), [])
+        if nombre not in ev_nombres[lunes(f)]:
+            ev_nombres[lunes(f)].append(nombre)
 
     bloques = []
     for pid, g in agg.groupby("producto_id"):
@@ -88,7 +93,7 @@ def cargar_demanda_semanal(hasta_semana=None):
         bloques.append(g.reset_index())
     data = pd.concat(bloques, ignore_index=True)
     data["eventos"] = data["semana"].map(lambda s: ev_semana.get(s, 0))
-    return data, {"productos": info, "ev_semana": ev_semana, "rubros": rubros}
+    return data, {"productos": info, "ev_semana": ev_semana, "rubros": rubros, "ev_nombres": ev_nombres}
 
 
 def construir_variables(data):
@@ -324,6 +329,8 @@ def generar_predicciones(negocio=None, hoy=None):
     for prod in productos:
         hist = series.get(prod.id)
         if not hist or len(hist) < MIN_SEMANAS_HISTORIAL:
+            if _predecir_por_similares(prod, hist or [], series, objetivo, mp, ctx):
+                creadas += 1
             continue
         h = list(hist)
         semana = ultima + timedelta(days=7)
@@ -346,7 +353,8 @@ def generar_predicciones(negocio=None, hoy=None):
             defaults={"modelo": mp, "cantidad_predicha": round(pred, 2),
                       "limite_inferior": round(max(0.0, pred - Z_INTERVALO * s), 2),
                       "limite_superior": round(pred + Z_INTERVALO * s, 2),
-                      "inventario_seguridad": seguridad, "cantidad_sugerida": sugerida})
+                      "inventario_seguridad": seguridad, "cantidad_sugerida": sugerida,
+                      "explicacion": explicar(prod, hist, pred, objetivo, ctx), "metodo": "MODELO"})
         Alerta.objects.filter(producto=prod, tipo=Alerta.Tipo.REPOSICION, estado=Alerta.Estado.PENDIENTE).update(estado=Alerta.Estado.EXPIRADA)
         if sugerida > 0:
             Alerta.objects.create(
@@ -355,6 +363,105 @@ def generar_predicciones(negocio=None, hoy=None):
                          f"tiene {prod.stock_actual}. Se sugiere comprar {sugerida}."))
         creadas += 1
     return creadas
+
+
+# ------------------------------------------------------------------ explicación de la predicción
+def _lista(items):
+    items = [i for i in items if i]
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " y " + items[-1]
+
+
+def explicar(prod, hist, pred, objetivo, ctx):
+    """Frase corta y en lenguaje simple que explica por qué el modelo espera esa demanda."""
+    base = float(np.mean(hist[-8:])) if hist else 0.0
+    m4 = float(np.mean(hist[-4:])) if len(hist) >= 4 else base
+    eventos = (ctx.get("ev_nombres") or {}).get(objetivo, [])
+    causas, contra = [], []
+    sube = pred >= base
+    impulso = causas if sube else contra
+    if eventos:
+        impulso.append("se acerca " + _lista(eventos[:2]))
+    if dias_pago(objetivo) >= 3:
+        impulso.append("es semana de cobro de sueldos")
+    if base > 0 and m4 > base * 1.15:
+        (causas if sube else contra).append("sus ventas vienen subiendo")
+    elif base > 0 and m4 < base * 0.85:
+        (contra if sube else causas).append("sus ventas vienen bajando")
+    unidad = prod.unidad or "u."
+    if base < 0.3:
+        texto = f"Se esperan unas {pred:.0f} {unidad}; casi no tuvo ventas en las últimas semanas"
+    else:
+        dif = (pred - base) / base * 100
+        if dif >= 10:
+            texto = f"Subirá cerca de {dif:.0f} % frente a su promedio de {base:.0f} por semana"
+        elif dif <= -10:
+            texto = f"Bajará cerca de {abs(dif):.0f} % frente a su promedio de {base:.0f} por semana"
+        else:
+            texto = f"Se mantendrá cerca de su promedio de {base:.0f} por semana"
+    if causas:
+        texto += " porque " + _lista(causas)
+    if contra and not causas:
+        texto += " aunque " + _lista(contra)
+    elif contra:
+        texto += ", aunque " + _lista(contra)
+    return (texto + ".")[:300]
+
+
+# ------------------------------------------------------------------ productos nuevos o con poco historial
+def productos_similares(prod, series, maximo=8):
+    """Busca productos con historial suficiente que se parezcan al producto nuevo:
+    primero de la misma categoría del negocio; si no hay, del mismo rubro con precio parecido."""
+    from apps.inventario.models import Producto
+    con_hist = [pid for pid, h in series.items() if len(h) >= MIN_SEMANAS_HISTORIAL and pid != prod.id]
+    if not con_hist:
+        return [], ""
+    qs = Producto.objects.filter(id__in=con_hist, activo=True)
+    if prod.categoria_id:
+        misma_cat = list(qs.filter(negocio=prod.negocio, categoria_id=prod.categoria_id))
+        if misma_cat:
+            return misma_cat[:maximo], f"la categoría {prod.categoria.nombre}"
+    precio = float(prod.precio_venta) or 1.0
+    rubro = [p for p in qs.filter(negocio__rubro=prod.negocio.rubro).select_related("negocio")
+             if 0.5 <= float(p.precio_venta) / precio <= 2.0]
+    rubro.sort(key=lambda p: abs(math.log(max(float(p.precio_venta), 0.01) / precio)))
+    return rubro[:maximo], f"negocios de {prod.negocio.get_rubro_display().lower()}"
+
+
+def _predecir_por_similares(prod, hist, series, objetivo, mp, ctx):
+    from .models import Alerta, Prediccion
+    similares, grupo = productos_similares(prod, series)
+    if not similares:
+        return False
+    precio = float(prod.precio_venta) or 1.0
+    niveles = []
+    for p in similares:
+        h = series[p.id]
+        nivel = float(np.mean(h[-4:]))
+        ajuste = (float(p.precio_venta) / precio) ** 0.5   # un producto más caro suele venderse menos
+        niveles.append(nivel * min(max(ajuste, 0.5), 2.0))
+    est = float(np.median(niveles))
+    if len(hist) >= 2:
+        est = 0.5 * est + 0.5 * float(np.mean(hist))      # combina con las pocas semanas propias
+    s = max(est * 0.6, 1.0)
+    seguridad = int(math.ceil(FACTOR_SERVICIO * s))
+    sugerida = calcular_cantidad_sugerida(est, seguridad, prod.stock_actual, prod.unidad_compra)
+    n = len(similares)
+    texto = (f"Producto con poco historial ({len(hist)} semana(s)): se estimó con {n} producto(s) parecido(s) de {grupo}. "
+             "La estimación mejorará cuando tenga más ventas.")
+    Prediccion.objects.update_or_create(
+        producto=prod, semana_inicio=objetivo,
+        defaults={"modelo": mp, "cantidad_predicha": round(est, 2), "limite_inferior": round(max(0.0, est - Z_INTERVALO * s), 2),
+                  "limite_superior": round(est + Z_INTERVALO * s, 2), "inventario_seguridad": seguridad,
+                  "cantidad_sugerida": sugerida, "explicacion": texto[:300], "metodo": "SIMILARES"})
+    Alerta.objects.filter(producto=prod, tipo=Alerta.Tipo.REPOSICION, estado=Alerta.Estado.PENDIENTE).update(estado=Alerta.Estado.EXPIRADA)
+    if sugerida > 0:
+        Alerta.objects.create(
+            negocio=prod.negocio, producto=prod, tipo=Alerta.Tipo.REPOSICION, cantidad_sugerida=sugerida,
+            mensaje=(f"{prod.nombre} es un producto nuevo: según productos parecidos se estiman {est:.0f} {prod.unidad} "
+                     f"para la semana del {objetivo:%d/%m}; tiene {prod.stock_actual}. Se sugiere comprar {sugerida}."))
+    return True
 
 
 def serie_producto(producto, semanas=26):

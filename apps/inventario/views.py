@@ -6,7 +6,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.cuentas.models import Negocio
-from apps.cuentas.permissions import EsDuenoDelNegocio
+from apps.cuentas.models import Usuario
+from apps.cuentas.permissions import EsDuenoDelNegocio, EsPersonalDelNegocio
 from apps.cuentas.utils import registrar
 from apps.prediccion.models import Alerta, Prediccion
 
@@ -16,16 +17,16 @@ from .serializers import (CategoriaSerializer, MovimientoSerializer, ProductoCre
 
 
 class CategoriaViewSet(viewsets.ModelViewSet):
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsPersonalDelNegocio]
     serializer_class = CategoriaSerializer
     pagination_class = None
 
     def get_queryset(self):
-        return Categoria.objects.filter(negocio=self.request.user.negocio).annotate(
+        return Categoria.objects.filter(negocio=self.request.user.negocio_activo).annotate(
             n_productos=Count("productos", filter=Q(productos__activo=True)))
 
     def perform_create(self, serializer):
-        serializer.save(negocio=self.request.user.negocio)
+        serializer.save(negocio=self.request.user.negocio_activo)
 
 
 def adjuntar_predicciones(productos):
@@ -39,13 +40,13 @@ def adjuntar_predicciones(productos):
 
 
 class ProductoViewSet(viewsets.ModelViewSet):
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsPersonalDelNegocio]
 
     def get_serializer_class(self):
         return ProductoCrearSerializer if self.action == "create" else ProductoSerializer
 
     def get_queryset(self):
-        qs = Producto.objects.filter(negocio=self.request.user.negocio).select_related("categoria")
+        qs = Producto.objects.filter(negocio=self.request.user.negocio_activo).select_related("categoria")
         p = self.request.query_params
         if p.get("todos") != "1":
             qs = qs.filter(activo=True)
@@ -68,7 +69,7 @@ class ProductoViewSet(viewsets.ModelViewSet):
 
     @transaction.atomic
     def perform_create(self, serializer):
-        negocio = self.request.user.negocio
+        negocio = self.request.user.negocio_activo
         stock_inicial = serializer.validated_data.pop("stock_inicial", 0)
         codigo = serializer.validated_data.get("codigo") or f"P-{negocio.productos.count() + 1:04d}"
         while Producto.objects.filter(negocio=negocio, codigo=codigo).exists():
@@ -93,17 +94,21 @@ class ProductoViewSet(viewsets.ModelViewSet):
 
 
 class MovimientoViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsPersonalDelNegocio]
     serializer_class = MovimientoSerializer
+    escritura_empleado = True
 
     def get_queryset(self):
-        qs = MovimientoInventario.objects.filter(producto__negocio=self.request.user.negocio).select_related("producto", "usuario")
+        qs = MovimientoInventario.objects.filter(producto__negocio=self.request.user.negocio_activo).select_related("producto", "usuario")
         if self.request.query_params.get("producto"):
             qs = qs.filter(producto_id=self.request.query_params["producto"])
         return qs
 
     @transaction.atomic
     def perform_create(self, serializer):
+        if self.request.user.rol == Usuario.Rol.EMPLEADO and serializer.validated_data.get("tipo") != MovimientoInventario.Tipo.ENTRADA:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"detalle": "Como empleado solo puede registrar ingresos de mercadería."})
         prod = Producto.objects.select_for_update().get(pk=serializer.validated_data["producto"].pk)
         prod.actualizar_stock(serializer.validated_data["cantidad"])
         mov = serializer.save(usuario=self.request.user)

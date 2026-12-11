@@ -37,4 +37,30 @@ class EsDuenoDelNegocio(BasePermission):
         negocio = getattr(obj, "negocio", None)
         if negocio is None and hasattr(obj, "producto"):
             negocio = obj.producto.negocio
-        return negocio is not None and negocio.pk == request.user.negocio.pk
+        propio = request.user.negocio_activo
+        return negocio is not None and propio is not None and negocio.pk == propio.pk
+
+
+class EsPersonalDelNegocio(EsDuenoDelNegocio):
+    """Dueño o empleado activo del negocio. El empleado solo puede consultar, salvo en las vistas
+    que declaran `escritura_empleado = True` (ventas, pedidos y movimientos)."""
+
+    def has_permission(self, request, view):
+        u = request.user
+        if u and u.is_authenticated and u.rol == Usuario.Rol.EMPLEADO:
+            negocio = u.negocio_empleo
+            if negocio is None or negocio.estado != Negocio.Estado.ACTIVO:
+                self.message = "El negocio no está activo."
+                return False
+            if request.method in ("GET", "HEAD", "OPTIONS"):
+                return True
+            if getattr(view, "escritura_empleado", False):
+                return True
+            self.message = "Su cuenta de empleado no tiene permiso para esta acción."
+            return False
+        return super().has_permission(request, view)
+
+
+def negocio_de(user):
+    """Negocio con el que trabaja el usuario (propio o de su empleador)."""
+    return user.negocio_activo
