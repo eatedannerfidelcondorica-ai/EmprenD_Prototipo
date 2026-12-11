@@ -32,6 +32,12 @@ EmprenD_Prototipo/
 | 4 | Alertas de stock mínimo y predicción de demanda semanal (Random Forest / XGBoost) | cantidad sugerida redondeada al paquete del proveedor |
 | 5 | Reportes y finanzas (exportación a Excel) | filtros por fecha, acceso solo al propio negocio |
 
+## Sistema publicado en la nube
+
+- Dirección: https://jv8dskvn5wpp.ample.run (cuenta demo `rosa@emprend.bo` / `Demo2026!`).
+- Servidor Ample con Debian 12, Python 3.12, Gunicorn y PostgreSQL 15 con los datos de demostración.
+- El código del servidor que se despliega está en la rama `despliegue` (sin XGBoost ni Celery, por el límite de disco). El servidor se suspende tras un minuto sin uso y despierta con la primera visita.
+
 ## Novedades de la versión 1.1
 
 - **Ventas sin internet (PWA):** la pantalla de venta funciona sin conexión; las ventas quedan en cola y se sincronizan solas al volver la señal, sin duplicarse (identificador único por venta). La app se puede instalar en el celular.
