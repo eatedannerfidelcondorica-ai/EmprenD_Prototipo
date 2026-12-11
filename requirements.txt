@@ -11,12 +11,9 @@ psycopg[binary]>=3.2
 pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.5
-xgboost>=2.1
 joblib>=1.4
-openpyxl>=3.1
 pillow>=10.4
-celery>=5.4
-redis>=5.0
 gunicorn>=22.0; sys_platform != "win32"
 pyotp>=2.9
 segno>=1.6
+openpyxl>=3.1
